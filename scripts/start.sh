@@ -37,10 +37,19 @@ PY
 )"
 # Provisioning minikube expects only its primary Docker network.
 BRIDGE_WAS_CONNECTED=false
-BRIDGE_ADDR=$(docker inspect "$PROFILE" --format '{{with index .NetworkSettings.Networks "booking-data-net"}}{{.IPAddress}}{{end}}' 2>/dev/null || true)
-if [[ -n "$BRIDGE_ADDR" ]]; then
- if [[ "$BRIDGE_ADDR" != 10.1.3.7 ]]; then
-  echo "Неожиданный адрес minikube в data-net: $BRIDGE_ADDR. Сеть не меняем." >&2
+BRIDGE_ATTACHED=$(docker inspect "$PROFILE" --format '{{if index .NetworkSettings.Networks "booking-data-net"}}yes{{end}}' 2>/dev/null || true)
+if [[ "$BRIDGE_ATTACHED" == yes ]]; then
+ BRIDGE_STATIC=$(docker inspect "$PROFILE" --format '{{with index .NetworkSettings.Networks "booking-data-net"}}{{with .IPAMConfig}}{{.IPv4Address}}{{end}}{{end}}' 2>/dev/null || true)
+ BRIDGE_RUNNING=$(docker inspect "$PROFILE" --format '{{.State.Running}}')
+ BRIDGE_ADDR=$(docker inspect "$PROFILE" --format '{{with index .NetworkSettings.Networks "booking-data-net"}}{{.IPAddress}}{{end}}')
+ # A stopped Docker container may report an empty address or "invalid IP".
+ # Use its configured static address, not the absent runtime address.
+ if [[ -n "$BRIDGE_STATIC" && "$BRIDGE_STATIC" != 10.1.3.7 ]]; then
+  echo "Неожиданный статический адрес data-net: $BRIDGE_STATIC. Сеть не меняем." >&2
+  exit 1
+ fi
+ if [[ "$BRIDGE_RUNNING" == true && "$BRIDGE_ADDR" != 10.1.3.7 ]]; then
+  echo "Неожиданный действующий адрес data-net: $BRIDGE_ADDR. Сеть не меняем." >&2
   exit 1
  fi
  docker network disconnect booking-data-net "$PROFILE"
