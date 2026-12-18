@@ -1,0 +1,151 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: booking-api
+spec:
+  template:
+    spec:
+      containers:
+        - name: api
+          env:
+            - name: BOOKING_METRICS_ADDR
+              value: ":9091"
+          ports:
+            - name: metrics
+              containerPort: 9091
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notifier
+spec:
+  template:
+    spec:
+      containers:
+        - name: notifier
+          env:
+            - name: BOOKING_METRICS_ADDR
+              value: ":9091"
+          ports:
+            - name: metrics
+              containerPort: 9091
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: haproxy
+spec:
+  template:
+    spec:
+      containers:
+        - name: haproxy
+          env:
+            - name: BOOKING_BACKENDS
+              value: booking-api-headless.booking-hw9.svc.cluster.local:8080
+            - name: BOOKING_HAPROXY_METRICS_BIND
+              value: ":8404"
+          ports:
+            - name: metrics
+              containerPort: 8404
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+spec:
+  template:
+    spec:
+      containers:
+        - name: postgres
+          env:
+            - name: POSTGRES_EXPORTER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-monitor
+                  key: password
+          volumeMounts:
+            - name: monitor-init
+              mountPath: /docker-entrypoint-initdb.d/20-monitor.sql.sh
+              subPath: 20-monitor.sql.sh
+              readOnly: true
+        - name: postgres-exporter
+          image: quay.io/prometheuscommunity/postgres-exporter:v0.17.1
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: booking-credentials
+                  key: POSTGRES_DB
+            - name: DATA_SOURCE_URI
+              value: 127.0.0.1:5432/$(POSTGRES_DB)?sslmode=disable
+            - name: DATA_SOURCE_USER
+              value: booking_monitor
+            - name: DATA_SOURCE_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-monitor
+                  key: password
+          ports:
+            - name: metrics
+              containerPort: 9187
+          resources:
+            requests:
+              cpu: 25m
+              memory: 24Mi
+            limits:
+              memory: 96Mi
+      volumes:
+        - name: monitor-init
+          configMap:
+            name: postgres-monitor-init
+            defaultMode: 365
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+spec:
+  template:
+    spec:
+      containers:
+        - name: redis-exporter
+          image: oliver006/redis_exporter:v1.76.0
+          env:
+            - name: REDIS_ADDR
+              value: redis://127.0.0.1:6379
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: booking-credentials
+                  key: REDIS_PASSWORD
+          ports:
+            - name: metrics
+              containerPort: 9121
+          resources:
+            requests:
+              cpu: 25m
+              memory: 24Mi
+            limits:
+              memory: 96Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rabbitmq
+spec:
+  template:
+    spec:
+      containers:
+        - name: rabbitmq
+          ports:
+            - name: metrics
+              containerPort: 15692
+          volumeMounts:
+            - name: monitor-plugins
+              mountPath: /etc/rabbitmq/enabled_plugins
+              subPath: enabled_plugins
+              readOnly: true
+      volumes:
+        - name: monitor-plugins
+          configMap:
+            name: rabbitmq-monitor-plugins

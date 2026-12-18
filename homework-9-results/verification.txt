@@ -1,0 +1,20 @@
+PASS booking-api: 2/2
+PASS grafana: 1/1
+PASS haproxy: 1/1
+PASS linux: 1/1
+PASS notifier: 1/1
+PASS postgres: 1/1
+PASS prometheus: 1/1
+PASS rabbitmq: 1/1
+PASS redis: 1/1
+PASS Linux CPU: 128
+PASS PostgreSQL: 1
+PASS Redis: 1
+PASS RabbitMQ: 1
+PASS HAProxy: 12
+PASS Grafana: 1
+PASS Счётчик HTTP: 258
+PASS Гистограмма HTTP: 258
+PASS Попадания в Redis: 1
+PASS Промахи Redis: 1
+PASS Подтверждения уведомлений: 2

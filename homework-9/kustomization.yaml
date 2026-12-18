@@ -1,0 +1,65 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: booking-hw9
+resources:
+  - ../homework-8
+  - targets.yaml
+  - monitoring.yaml
+  - node-exporter.yaml
+images:
+  - name: slot-booking
+    newTag: homework-9
+configMapGenerator:
+  - name: prometheus-config
+    files:
+      - prometheus.yml
+  - name: grafana-provisioning
+    files:
+      - datasource.yaml
+      - dashboards.yaml
+      - slot-booking.json
+  - name: postgres-monitor-init
+    files:
+      - 20-monitor.sql.sh
+  - name: rabbitmq-monitor-plugins
+    files:
+      - enabled_plugins
+patches:
+  - target:
+      kind: Namespace
+      name: booking-hw8
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: booking-hw9
+  - path: targets-patch.yaml
+  - target:
+      kind: Service
+      name: postgres
+    patch: |-
+      - op: add
+        path: /spec/ports/0/name
+        value: postgres
+      - op: add
+        path: /spec/ports/-
+        value: {name: metrics, port: 9187, targetPort: metrics}
+  - target:
+      kind: Service
+      name: redis
+    patch: |-
+      - op: add
+        path: /spec/ports/0/name
+        value: redis
+      - op: add
+        path: /spec/ports/-
+        value: {name: metrics, port: 9121, targetPort: metrics}
+  - target:
+      kind: Service
+      name: rabbitmq
+    patch: |-
+      - op: add
+        path: /spec/ports/0/name
+        value: amqp
+      - op: add
+        path: /spec/ports/-
+        value: {name: metrics, port: 15692, targetPort: metrics}

@@ -128,12 +128,16 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err == nil {
+		cacheLookups.WithLabelValues("hit").Inc()
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("X-Cache", "HIT")
 		_, _ = w.Write(cached)
 		return
 	}
-	if !errors.Is(err, redis.Nil) {
+	if errors.Is(err, redis.Nil) {
+		cacheLookups.WithLabelValues("miss").Inc()
+	} else {
+		cacheLookups.WithLabelValues("error").Inc()
 		// Redis не источник истины: если он недоступен, читаем из БД.
 		log.Printf("redis get %s: %v", key, err)
 	}

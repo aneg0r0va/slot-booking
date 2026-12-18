@@ -41,6 +41,13 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	metricsAddr := os.Getenv("BOOKING_METRICS_ADDR")
+	if metricsAddr != "" {
+		if err := startMetrics(ctx, metricsAddr); err != nil {
+			log.Fatalf("start metrics server: %v", err)
+		}
+	}
+
 	amqpURL := url.URL{
 		Scheme: "amqp",
 		User:   url.UserPassword(os.Getenv("RABBITMQ_USER"), os.Getenv("RABBITMQ_PASSWORD")),
@@ -107,9 +114,13 @@ func main() {
 		}
 		cert, key = filepath.Join(tlsDir, "tls.crt"), filepath.Join(tlsDir, "tls.key")
 	}
+	handler := h.routes()
+	if metricsAddr != "" {
+		handler = measureHTTP(handler)
+	}
 	srv := &http.Server{
 		Addr:              ":8080",
-		Handler:           h.routes(),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

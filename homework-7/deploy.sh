@@ -5,14 +5,15 @@ profile=${MINIKUBE_PROFILE:-booking-hw6}
 export KUBE_CONTEXT=$profile
 export BOOKING_NAMESPACE=${BOOKING_NAMESPACE:-booking-hw7}
 manifest_dir=${BOOKING_MANIFEST_DIR:-homework-7}
+image=${BOOKING_IMAGE:-slot-booking:homework-7}
 directory=${1:?Укажите выделенный каталог за пределами репозитория}
 mkdir -p "$directory"
 directory=$(cd "$directory" && pwd)
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 k=(kubectl --context "$profile" -n "$BOOKING_NAMESPACE")
 
-docker build --target kubernetes -t slot-booking:homework-7 .
-minikube image load -p "$profile" slot-booking:homework-7
+docker build --target kubernetes -t "$image" .
+minikube image load -p "$profile" "$image"
 
 kubectl --context "$profile" create namespace "$BOOKING_NAMESPACE" --dry-run=client -o yaml |
   kubectl --context "$profile" apply -f -

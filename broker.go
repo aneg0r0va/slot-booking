@@ -177,7 +177,9 @@ func (b *Broker) Consume(ctx context.Context) error {
 			log.Printf("[notification] %s booking=%d resource=%s user=%s slot=%s lag=%s",
 				e.Type, e.BookingID, e.ResourceID, e.UserID,
 				e.SlotStart.Format(time.RFC3339), time.Since(e.OccurredAt).Round(time.Millisecond))
-			_ = d.Ack(false)
+			if err := d.Ack(false); err == nil {
+				notificationsAcknowledged.Inc()
+			}
 		}
 	}
 }

@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: booking-api-metrics
+spec:
+  clusterIP: None
+  selector:
+    app: booking-api
+  ports:
+    - name: metrics
+      port: 9091
+      targetPort: metrics
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notifier-metrics
+spec:
+  selector:
+    app: notifier
+  ports:
+    - name: metrics
+      port: 9091
+      targetPort: metrics
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: haproxy-metrics
+spec:
+  selector:
+    app: haproxy
+  ports:
+    - name: metrics
+      port: 8404
+      targetPort: metrics
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: node-exporter
+spec:
+  clusterIP: None
+  selector:
+    app: node-exporter
+  ports:
+    - name: metrics
+      port: 9100
+      targetPort: metrics
