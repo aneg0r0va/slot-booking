@@ -4,6 +4,7 @@
 RabbitMQ, API gateway на nginx, резервное копирование БД.
 
 - Параметры надёжности (SLO, MTBF, MTTR, RPO/RTO) и бэкапы описаны в [RELIABILITY.md](RELIABILITY.md).
+- Стенд Kubernetes с HAProxy и нагрузочный тест описаны в [ДЗ 6](homework-6/README.md).
 
 ## Схема
 
