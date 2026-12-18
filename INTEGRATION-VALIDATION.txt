@@ -1,0 +1,21 @@
+Проверено в среде подготовки:
+- bash -n для всех shell-файлов;
+- разбор YAML и компиляция Python;
+- реальная сборка Kustomize официальным kubectl v1.35.0 (SHA-256 проверена);
+- 43 объекта, единый namespace booking;
+- нет Deployment PostgreSQL/Redis/RabbitMQ в namespace booking;
+- сервисы данных не имеют Pod selectors, используют внешние EndpointSlice;
+- все порты многопортовых Services имеют имена;
+- две роли запуска Go API/notifier используют образ integrated;
+- Prometheus и Grafana используют PVC;
+- 10 сетевых политик;
+- перенос учетных данных и права файлов проверены на имитации subprocess.
+
+Не выполнено здесь:
+- docker compose config --quiet с вашим .env;
+- server-side dry-run Kubernetes;
+- реальный start/check/stop на ноутбуке;
+- проверка маршрута/SNAT и всех разрешенных/запрещенных связей;
+- проверка бэкапа и восстановления после общего запуска.
+
+Пакет не закрывает отсутствующие failover БД/брокера и задание 10.

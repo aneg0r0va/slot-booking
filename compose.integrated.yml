@@ -1,0 +1,13 @@
+services:
+  postgres:
+    volumes:
+    - ./firewall/rules/postgres.sh:/fw/rules/compose-postgres.sh:ro
+    - ./deploy/integrated/fw-postgres.sh:/fw/rules/postgres.sh:ro
+  redis:
+    volumes:
+    - ./firewall/rules/redis.sh:/fw/rules/compose-redis.sh:ro
+    - ./deploy/integrated/fw-redis.sh:/fw/rules/redis.sh:ro
+  rabbitmq:
+    volumes:
+    - ./firewall/rules/rabbitmq.sh:/fw/rules/compose-rabbitmq.sh:ro
+    - ./deploy/integrated/fw-rabbitmq.sh:/fw/rules/rabbitmq.sh:ro

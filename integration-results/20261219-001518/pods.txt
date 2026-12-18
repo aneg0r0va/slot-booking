@@ -1,0 +1,10 @@
+NAME                                 READY   STATUS    RESTARTS      AGE   IP            NODE          NOMINATED NODE   READINESS GATES
+booking-api-6797fb6b6d-fplwv         1/1     Running   0             15m   10.244.0.55   booking-hw6   <none>           <none>
+booking-api-6797fb6b6d-jf5nk         1/1     Running   0             15m   10.244.0.50   booking-hw6   <none>           <none>
+grafana-68b9745cc5-vkvrn             1/1     Running   1 (15m ago)   15m   10.244.0.56   booking-hw6   <none>           <none>
+haproxy-58b96954fd-w74dp             1/1     Running   0             15m   10.244.0.52   booking-hw6   <none>           <none>
+node-exporter-twm55                  1/1     Running   0             15m   10.244.0.49   booking-hw6   <none>           <none>
+notifier-6cb5d9cb87-s7gz8            1/1     Running   0             15m   10.244.0.51   booking-hw6   <none>           <none>
+postgres-exporter-5b8d754bdb-vcxl2   1/1     Running   0             15m   10.244.0.53   booking-hw6   <none>           <none>
+prometheus-595875469-h9lpd           1/1     Running   0             15m   10.244.0.48   booking-hw6   <none>           <none>
+redis-exporter-5b457f5bd6-hfjm7      1/1     Running   0             15m   10.244.0.54   booking-hw6   <none>           <none>
