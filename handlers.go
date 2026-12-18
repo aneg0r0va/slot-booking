@@ -16,9 +16,10 @@ import (
 const cacheTTL = 5 * time.Minute
 
 type Handler struct {
-	store  *Store
-	rdb    *redis.Client
-	broker *Broker
+	store    *Store
+	rdb      *redis.Client
+	broker   *Broker
+	security *security
 }
 
 func (h *Handler) routes() http.Handler {
@@ -27,9 +28,14 @@ func (h *Handler) routes() http.Handler {
 		fmt.Fprint(w, "hello-world")
 	})
 	mux.HandleFunc("GET /health", h.health)
-	mux.HandleFunc("POST /bookings", h.create)
-	mux.HandleFunc("GET /bookings/{id}", h.get)
-	mux.HandleFunc("DELETE /bookings/{id}", h.cancel)
+	mux.HandleFunc("POST /bookings", h.security.require(h.create, "admin", "member"))
+	mux.HandleFunc("GET /bookings/{id}", h.security.require(h.get, "admin", "member", "viewer"))
+	mux.HandleFunc("DELETE /bookings/{id}", h.security.require(h.cancel, "admin", "member"))
+	if h.security != nil {
+		mux.HandleFunc("POST /users", h.security.require(h.security.createUser, "admin"))
+		mux.HandleFunc("PUT /users/{name}/role", h.security.require(h.security.updateRole, "admin"))
+		return h.security.acl(mux)
+	}
 	return mux
 }
 
@@ -79,6 +85,9 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "некорректный JSON")
 		return
 	}
+	if p := requestPrincipal(r); p.id != "" {
+		req.UserID = p.id
+	}
 	if err := req.validate(); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
@@ -110,6 +119,14 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 
 	key := cacheKey(id)
 	cached, err := h.rdb.Get(r.Context(), key).Bytes()
+	owner := requestPrincipal(r).bookingOwner()
+	if err == nil && owner != "" {
+		var b Booking
+		if err = json.Unmarshal(cached, &b); err == nil && b.UserID != owner {
+			writeError(w, http.StatusNotFound, "бронь не найдена")
+			return
+		}
+	}
 	if err == nil {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("X-Cache", "HIT")
@@ -132,6 +149,10 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if owner != "" && b.UserID != owner {
+		writeError(w, http.StatusNotFound, "бронь не найдена")
+		return
+	}
 	data, _ := json.Marshal(b)
 	if err := h.rdb.Set(r.Context(), key, data, cacheTTL).Err(); err != nil {
 		log.Printf("redis set %s: %v", key, err)
@@ -148,7 +169,7 @@ func (h *Handler) cancel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	b, err := h.store.Cancel(r.Context(), id)
+	b, err := h.store.Cancel(r.Context(), id, requestPrincipal(r).bookingOwner())
 	switch {
 	case errors.Is(err, errNotFound):
 		writeError(w, http.StatusNotFound, "активная бронь не найдена")

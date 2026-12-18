@@ -1,0 +1,35 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: booking-hw7
+resources:
+  - ../homework-6
+images:
+  - name: slot-booking
+    newTag: homework-7
+configMapGenerator:
+  - name: haproxy-config
+    namespace: booking-hw6
+    behavior: replace
+    files:
+      - haproxy.cfg
+  - name: booking-acl
+    literals:
+      - BOOKING_ALLOW_CIDRS=127.0.0.1/32,::1/128
+      - BOOKING_DENY_CIDRS=
+patches:
+  - target:
+      kind: Namespace
+      name: booking-hw6
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: booking-hw7
+  - path: api.yaml
+  - path: gateway.yaml
+  - target:
+      kind: Service
+      name: haproxy
+    patch: |-
+      - op: replace
+        path: /spec/ports/0
+        value: {name: https, port: 8443, targetPort: https}

@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -95,6 +96,17 @@ func main() {
 	go broker.KeepAlive(ctx)
 
 	h := &Handler{store: store, rdb: rdb, broker: broker}
+	var cert, key string
+	tlsDir := os.Getenv("BOOKING_TLS_DIR")
+	if tlsDir != "" {
+		var err error
+		h.security, err = newSecurity(store, os.Getenv("BOOKING_ADMIN_TOKEN"),
+			os.Getenv("BOOKING_ALLOW_CIDRS"), os.Getenv("BOOKING_DENY_CIDRS"))
+		if err != nil {
+			log.Fatal(err)
+		}
+		cert, key = filepath.Join(tlsDir, "tls.crt"), filepath.Join(tlsDir, "tls.key")
+	}
 	srv := &http.Server{
 		Addr:              ":8080",
 		Handler:           h.routes(),
@@ -108,8 +120,17 @@ func main() {
 		_ = srv.Shutdown(shutdownCtx)
 	}()
 
-	log.Println("booking-service запущен на :8080")
-	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+	var serve func() error = srv.ListenAndServe
+	if tlsDir != "" {
+		tlsConfig, err := gatewayTLS(filepath.Join(tlsDir, "ca.crt"))
+		if err != nil {
+			log.Fatal(err)
+		}
+		srv.TLSConfig = tlsConfig
+		serve = func() error { return srv.ListenAndServeTLS(cert, key) }
+	}
+	log.Printf("booking-service запущен на :8080, TLS=%t", tlsDir != "")
+	if err := serve(); !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}
 }

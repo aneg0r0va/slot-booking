@@ -29,6 +29,13 @@ type Store struct {
 }
 
 const schema = `
+CREATE TABLE IF NOT EXISTS booking_users (
+    id TEXT PRIMARY KEY DEFAULT ('account:' || gen_random_uuid()::text),
+    name TEXT NOT NULL UNIQUE,
+    role TEXT NOT NULL CHECK (role IN ('member', 'viewer')),
+    token_hash BYTEA NOT NULL UNIQUE
+);
+
 CREATE TABLE IF NOT EXISTS bookings (
 	id          BIGSERIAL PRIMARY KEY,
 	resource_id TEXT        NOT NULL,
@@ -107,10 +114,10 @@ func (s *Store) Get(ctx context.Context, id int64) (Booking, error) {
 	return b, err
 }
 
-func (s *Store) Cancel(ctx context.Context, id int64) (Booking, error) {
+func (s *Store) Cancel(ctx context.Context, id int64, owner string) (Booking, error) {
 	b, err := scan(s.pool.QueryRow(ctx,
 		`UPDATE bookings SET status = 'cancelled'
-		 WHERE id = $1 AND status = 'active' RETURNING `+columns, id))
+		 WHERE id = $1 AND status = 'active' AND ($2 = '' OR user_id = $2) RETURNING `+columns, id, owner))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Booking{}, errNotFound
 	}

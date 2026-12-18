@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: booking-api
+spec:
+  template:
+    spec:
+      containers:
+        - name: api
+          env:
+            - name: BOOKING_TLS_DIR
+              value: /run/booking-tls
+            - name: BOOKING_ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: booking-admin
+                  key: token
+          envFrom:
+            - secretRef:
+                name: booking-credentials
+            - configMapRef:
+                name: booking-acl
+          readinessProbe:
+            httpGet: null
+            tcpSocket:
+              port: http
+          volumeMounts:
+            - name: api-tls
+              mountPath: /run/booking-tls
+              readOnly: true
+      volumes:
+        - name: api-tls
+          secret:
+            secretName: booking-api-tls
