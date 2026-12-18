@@ -1,0 +1,14 @@
+PASS 01 GET /health → HTTP 200, правило -
+PASS 02 HEAD /health → HTTP 200, правило -
+PASS 03 PUT на маршруте чтения → HTTP 403, правило route-policy
+PASS 04 Незарегистрированный маршрут → HTTP 403, правило route-policy
+PASS 05 Запись без Content-Type → HTTP 415, правило content-type
+PASS 06 Запись с text/plain → HTTP 415, правило content-type
+PASS 07 JSON дошёл до проверки токена в API → HTTP 401, правило -
+PASS 08 Запись с двумя Content-Type → HTTP 415, правило content-type
+PASS 09 GET /health → HTTP 200, правило -
+PASS 10 GET /health → HTTP 200, правило -
+PASS 11 Лимит исчерпан → HTTP 429, правило rate-limit
+PASS 12 X-Forwarded-For не меняет лимит → HTTP 429, правило rate-limit
+Ждём 61 секунду до освобождения квоты.
+PASS 13 Квота восстановилась → HTTP 200, правило -

@@ -2,7 +2,7 @@
 set -euo pipefail
 context=${KUBE_CONTEXT:-booking-hw6}
 directory=${1:?Укажите каталог сертификатов}
-k=(kubectl --context "$context" -n booking-hw7)
+k=(kubectl --context "$context" -n "${BOOKING_NAMESPACE:-booking-hw7}")
 
 "${k[@]}" create secret generic booking-api-tls \
   --from-file="ca.crt=$directory/ca.crt" \

@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: booking-hw8
+resources:
+  - ../homework-7
+configMapGenerator:
+  - name: haproxy-config
+    namespace: booking-hw7
+    behavior: replace
+    files:
+      - haproxy.cfg
+      - rate-limit.lua
+patches:
+  - target:
+      kind: Namespace
+      name: booking-hw7
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: booking-hw8

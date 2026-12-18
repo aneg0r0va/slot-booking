@@ -3,16 +3,18 @@ set -euo pipefail
 umask 077
 profile=${MINIKUBE_PROFILE:-booking-hw6}
 export KUBE_CONTEXT=$profile
+export BOOKING_NAMESPACE=${BOOKING_NAMESPACE:-booking-hw7}
+manifest_dir=${BOOKING_MANIFEST_DIR:-homework-7}
 directory=${1:?Укажите выделенный каталог за пределами репозитория}
 mkdir -p "$directory"
 directory=$(cd "$directory" && pwd)
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-k=(kubectl --context "$profile" -n booking-hw7)
+k=(kubectl --context "$profile" -n "$BOOKING_NAMESPACE")
 
 docker build --target kubernetes -t slot-booking:homework-7 .
 minikube image load -p "$profile" slot-booking:homework-7
 
-kubectl --context "$profile" create namespace booking-hw7 --dry-run=client -o yaml |
+kubectl --context "$profile" create namespace "$BOOKING_NAMESPACE" --dry-run=client -o yaml |
   kubectl --context "$profile" apply -f -
 if ! "${k[@]}" get secret booking-credentials >/dev/null 2>&1; then
   "${k[@]}" create secret generic booking-credentials \
@@ -35,7 +37,7 @@ if [[ ! -d "$directory/tls" ]]; then
   bash homework-7/issue-certs.sh "$directory/tls"
 fi
 bash homework-7/install-tls.sh "$directory/tls"
-"${k[@]}" apply -k homework-7
+"${k[@]}" apply -k "$manifest_dir"
 "${k[@]}" rollout status deploy/booking-api --timeout=5m
 "${k[@]}" rollout status deploy/haproxy --timeout=5m
 "${k[@]}" get pods -o wide
