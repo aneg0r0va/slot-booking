@@ -1,0 +1,5 @@
+[restore] проверка контрольной суммы
+slotdb_20261218T212113Z.dump: OK
+[restore] восстановление slotdb_20261218T212113Z.dump -> БД restore_check
+[restore] строк в bookings: 5
+[restore] готово за 1 с

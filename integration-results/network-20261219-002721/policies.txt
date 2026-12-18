@@ -1,0 +1,11 @@
+NAME                POD-SELECTOR            AGE
+api                 app=booking-api         27m
+default-deny        <none>                  27m
+dns                 <none>                  27m
+gateway             app=haproxy             27m
+grafana             app=grafana             27m
+node-exporter       app=node-exporter       27m
+notifier            app=notifier            27m
+postgres-exporter   app=postgres-exporter   27m
+prometheus          app=prometheus          27m
+redis-exporter      app=redis-exporter      27m

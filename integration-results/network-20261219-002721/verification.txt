@@ -1,0 +1,27 @@
+pod/netprobe-api-1797629241-16116 created
+pod/netprobe-notifier-1797629241-16116 created
+pod/netprobe-gateway-1797629241-16116 created
+pod/netprobe-guest-1797629241-16116 created
+pod/netprobe-api-1797629241-16116 condition met
+pod/netprobe-notifier-1797629241-16116 condition met
+pod/netprobe-gateway-1797629241-16116 condition met
+pod/netprobe-guest-1797629241-16116 condition met
+PASS api -> PostgreSQL:5432: разрешено
+PASS api -> Redis:6379: разрешено
+PASS api -> RabbitMQ:5672: разрешено
+PASS notifier -> PostgreSQL:5432: запрещено
+PASS notifier -> Redis:6379: запрещено
+PASS notifier -> RabbitMQ:5672: разрешено
+PASS gateway -> PostgreSQL:5432: запрещено
+PASS gateway -> Redis:6379: запрещено
+PASS gateway -> RabbitMQ:5672: запрещено
+PASS guest -> PostgreSQL:5432: запрещено
+PASS guest -> Redis:6379: запрещено
+PASS guest -> RabbitMQ:5672: запрещено
+Повторная проверка доступности сервисов:
+PASS api -> PostgreSQL:5432: разрешено
+PASS api -> Redis:6379: разрешено
+PASS api -> RabbitMQ:5672: разрешено
+RESULT: INTEGRATED_NETWORK_RULES_PASSED
+Отчеты: integration-results/network-20261219-002721
+Проверено разграничение доступа в namespace booking; аудит всех namespaces и учетных прав этим не заменяется.
