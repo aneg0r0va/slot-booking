@@ -22,7 +22,8 @@ func env(key, def string) string {
 	return def
 }
 
-// retry нужен, потому что зависимости могут стартовать позже сервиса.
+// retry нужен, потому что зависимости могут стартовать позже сервиса
+// или перезапускаться одновременно с ним.
 func retry(name string, attempts int, fn func() error) error {
 	var err error
 	for i := 1; i <= attempts; i++ {
@@ -39,6 +40,19 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	amqpURL := url.URL{
+		Scheme: "amqp",
+		User:   url.UserPassword(os.Getenv("RABBITMQ_USER"), os.Getenv("RABBITMQ_PASSWORD")),
+		Host:   env("RABBITMQ_HOST", "rabbitmq") + ":5672",
+	}
+
+	// Один образ, два режима: MODE=notifier запускает только consumer.
+	// Notifier не получает ни доступа, ни паролей к Postgres и Redis.
+	if env("MODE", "api") == "notifier" {
+		runNotifier(ctx, amqpURL.String())
+		return
+	}
+
 	// URL собираем через net/url, чтобы спецсимволы в паролях не ломали строку подключения.
 	pgURL := url.URL{
 		Scheme: "postgres",
@@ -46,14 +60,11 @@ func main() {
 		Host:   env("POSTGRES_HOST", "postgres") + ":5432",
 		Path:   "/" + os.Getenv("POSTGRES_DB"),
 	}
-	amqpURL := url.URL{
-		Scheme: "amqp",
-		User:   url.UserPassword(os.Getenv("RABBITMQ_USER"), os.Getenv("RABBITMQ_PASSWORD")),
-		Host:   env("RABBITMQ_HOST", "rabbitmq") + ":5672",
-	}
 
+	// pgxpool и go-redis сами переподключаются после сбоя БД или кэша,
+	// поэтому повторы нужны только при первом подключении.
 	var store *Store
-	if err := retry("postgres", 10, func() error {
+	if err := retry("postgres", 30, func() error {
 		var err error
 		store, err = NewStore(ctx, pgURL.String())
 		return err
@@ -67,12 +78,12 @@ func main() {
 		Password: os.Getenv("REDIS_PASSWORD"),
 	})
 	defer rdb.Close()
-	if err := retry("redis", 10, func() error { return rdb.Ping(ctx).Err() }); err != nil {
+	if err := retry("redis", 30, func() error { return rdb.Ping(ctx).Err() }); err != nil {
 		log.Fatal(err)
 	}
 
 	var broker *Broker
-	if err := retry("rabbitmq", 10, func() error {
+	if err := retry("rabbitmq", 30, func() error {
 		var err error
 		broker, err = NewBroker(amqpURL.String())
 		return err
@@ -80,12 +91,8 @@ func main() {
 		log.Fatal(err)
 	}
 	defer broker.Close()
-
-	go func() {
-		if err := broker.Consume(ctx); err != nil {
-			log.Printf("consumer остановлен: %v", err)
-		}
-	}()
+	// Клиент AMQP сам не переподключается: следим за соединением сами.
+	go broker.KeepAlive(ctx)
 
 	h := &Handler{store: store, rdb: rdb, broker: broker}
 	srv := &http.Server{

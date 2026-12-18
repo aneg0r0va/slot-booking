@@ -1,2 +1,8 @@
 .env
 .git
+backups/
+scripts/
+gateway/
+*.md
+*.exe
+test-firewall.sh
