@@ -24,10 +24,12 @@ type Handler struct {
 
 func (h *Handler) routes() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, "hello-world")
-	})
+	mux.HandleFunc("GET /{$}", serveFrontend)
+	mux.HandleFunc("GET /ui/app.js", serveFrontend)
+	mux.HandleFunc("GET /ui/style.css", serveFrontend)
 	mux.HandleFunc("GET /health", h.health)
+	mux.HandleFunc("GET /bookings", h.security.require(h.listBookings, "admin", "member", "viewer"))
+	mux.HandleFunc("GET /session", h.security.require(h.sessionInfo, "admin", "member", "viewer"))
 	mux.HandleFunc("POST /bookings", h.security.require(h.create, "admin", "member"))
 	mux.HandleFunc("GET /bookings/{id}", h.security.require(h.get, "admin", "member", "viewer"))
 	mux.HandleFunc("DELETE /bookings/{id}", h.security.require(h.cancel, "admin", "member"))

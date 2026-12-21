@@ -1,0 +1,70 @@
+Этап 10 — проверка пакета, 2026-12-21
+
+PASS 18 Python unittest tests (python3 -m unittest -v test_monitoring.py):
+- durable SQLite outbox and restart
+- overlap deduplication / preservation of identical real messages
+- HTTP 503 keeps pending; HTTP 202 marks accepted; no resend after success
+- pending messages survive retention; delivered old IDs removed
+- HAProxy HTTP 200/401/403/404/405/415/429/500/503 classification
+- denied request without backend, RFC3339 nanosecond timestamps
+- configured secret and URL credential redaction
+- invalid log timestamps do not drop valid messages
+- Docker stdout+stderr preserved; initial retained history included
+- Docker/Kubernetes discovery covers both API replicas and previous container log
+- unavailable notifier recognized after scale-to-zero
+- Graylog 7.1 create endpoint entity wrapper
+- distinct event thresholds, priorities, notification attachment
+- repeated provisioning does not duplicate owned entities
+- current launch script preservation and idempotent installer
+
+PASS Python syntax compilation.
+PASS compose.yml validation against official Compose JSON Schema.
+PASS service set, loopback-only published ports, unexposed storage ports,
+     bounded Docker logs and named persistent volumes.
+PASS generated start/stop shell wrapper syntax (bash -n in installer test).
+
+Graylog 7.1 REST DTOs and create wrappers were checked against the official
+Graylog2/graylog2-server source branch 7.1. MongoDB/OpenSearch compatibility
+was checked against the official Graylog compatibility matrix.
+
+NOT RUN / UNVERIFIED:
+- docker compose config via the actual Compose executable (not installed)
+- pulling/running images or checking resource consumption
+- actual Graylog initialization, REST provisioning and log indexing
+- actual SMTP delivery from Graylog to Mailpit
+- integration with the user's Docker Desktop / minikube
+- live demo and verify commands on the real stand
+
+Offline mocks test collector/provisioning logic; they are not a live SIEM test.
+The stage is not claimed complete on the user's machine until start, demo and
+verify pass there. Source project and user data were not modified in this environment.
+
+Revision 1 fix: private_file now uses built-in open(), which supports opener.
+Path.open(opener=...) was invalid and stopped first startup before file creation.
+Added two regression tests: first-run secret creation with mode 0600 and stable
+reuse; incomplete secret sets and existing private files are never overwritten.
+All 16 tests passed. The one-line sed hotfix was tested against the original
+archive source and its file creation was executed successfully.
+
+Revision 2 network fix: Graylog and Mailpit now also attach to a normal bridge
+network (access) for host-port publication. MongoDB and OpenSearch remain
+exclusively on the internal security network, with no published ports.
+PASS network reachability configuration invariant for each published service.
+PASS loopback-only ports and internal-only database configuration.
+User-provided logs confirmed the original Graylog container started healthy;
+its docker ps output had no actual host port mappings.
+Live execution of the corrected network configuration still requires user validation.
+
+Revision 3 log ingestion compatibility fix:
+Python 3.10 fromisoformat rejects fractional seconds with lengths other than
+3 or 6. Docker/Kubernetes RFC3339Nano timestamps have up to 9 digits.
+The original collector caught ValueError and skipped those entries silently.
+Fractional seconds are now padded/truncated to 6 digits for time arithmetic,
+while the original timestamp is retained for deduplication and display.
+Invalid matching timestamp counts now appear in collector read_errors.
+PASS all 18 tests, including Python 3.10 strict parsing behavior and a real
+HAProxy HTTP 401 sample from the user's stand passing through ingestion.
+The Python 3.10 restriction was reproduced using the parser function from the
+official CPython 3.10 Lib/datetime.py source. Runtime here is Python 3.13;
+no native Python 3.10 interpreter or live Docker daemon was used.
+Live delivery of WARNING after this fix remains to be confirmed on the stand.

@@ -1,0 +1,29 @@
+FRONTEND VALIDATION — 2026-12-21
+
+PASS Go 1.27.5 build/test for the actual homework-9 source plus schema fix,
+     integrated configuration and frontend addon.
+PASS real PostgreSQL 17.12 integration: GET /session and GET /bookings for
+     admin/member/viewer; SQL owner restriction for member; response bounded at 50.
+PASS anonymous requests to new protected routes return 401 through existing ACL.
+PASS embedded HTML/JS/CSS, MIME types, HEAD behavior, unknown paths and CSP.
+PASS existing ACL and bootstrap-role tests.
+PASS browser (Chrome Headless Shell 159.0.8154.112, Playwright) against explicit
+     HTTP API fixtures: login, list, create, cancellation with confirmation,
+     repeated read MISS/HIT rendering, 409 conflict, XSS-safe resource rendering,
+     local filters without network, 503 dependency rendering, one-time token
+     dialog lifecycle, viewer controls, member list, mobile logout and no page
+     horizontal overflow, 429 cooldown, no local/session token storage, no polling.
+PASS no page JavaScript errors in browser scenarios.
+PASS installer tests: wrapped/unwrapped start scripts, repeated install,
+     original-file backups and atomic preflight rejection of unsupported input.
+PASS install idempotency on the actual source validation tree.
+PASS bash -n for patched main startup; node --check; Python syntax.
+
+NOT VERIFIED here:
+- full deployment via Docker Desktop and minikube
+- HAProxy configuration loaded by the actual container
+- true Redis MISS/HIT and RabbitMQ delivery from browser actions together
+  (existing server implementations are reused; browser scenarios use fixtures)
+
+The UI never loads test fixtures in production. Go embeds only the three
+specific files in frontend/. No schema, secret or network-zone changes.

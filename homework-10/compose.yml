@@ -1,0 +1,98 @@
+name: booking-security
+
+x-logging: &logs
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
+services:
+  mongodb:
+    image: mongo:7.0
+    restart: unless-stopped
+    mem_limit: 512m
+    logging: *logs
+    volumes:
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+    networks: [security]
+  opensearch:
+    image: opensearchproject/opensearch:2.19.5
+    restart: unless-stopped
+    mem_limit: 1536m
+    logging: *logs
+    environment:
+      discovery.type: single-node
+      bootstrap.memory_lock: "true"
+      plugins.security.disabled: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    ulimits:
+      memlock: {soft: -1, hard: -1}
+      nofile: {soft: 65536, hard: 65536}
+    volumes:
+      - search-data:/usr/share/opensearch/data
+    networks: [security]
+    healthcheck:
+      test: [CMD-SHELL, "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' >/dev/null"]
+      interval: 10s
+      timeout: 8s
+      retries: 30
+      start_period: 30s
+  graylog:
+    image: graylog/graylog:7.1
+    restart: unless-stopped
+    mem_limit: 1536m
+    logging: *logs
+    depends_on:
+      mongodb: {condition: service_started}
+      opensearch: {condition: service_healthy}
+    environment:
+      GRAYLOG_PASSWORD_SECRET: ${GRAYLOG_PASSWORD_SECRET:?run hw10.py start}
+      GRAYLOG_ROOT_PASSWORD_SHA2: ${GRAYLOG_ROOT_PASSWORD_SHA2:?run hw10.py start}
+      GRAYLOG_HTTP_BIND_ADDRESS: 0.0.0.0:9000
+      GRAYLOG_HTTP_EXTERNAL_URI: http://localhost:19000/
+      GRAYLOG_MONGODB_URI: mongodb://mongodb:27017/graylog
+      GRAYLOG_ELASTICSEARCH_HOSTS: http://opensearch:9200
+      GRAYLOG_SERVER_JAVA_OPTS: -Xms768m -Xmx768m
+      GRAYLOG_MESSAGE_JOURNAL_MAX_SIZE: 512mb
+      GRAYLOG_MESSAGE_JOURNAL_MAX_AGE: 24h
+      GRAYLOG_TRANSPORT_EMAIL_ENABLED: "true"
+      GRAYLOG_TRANSPORT_EMAIL_HOSTNAME: mailpit
+      GRAYLOG_TRANSPORT_EMAIL_PORT: "1025"
+      GRAYLOG_TRANSPORT_EMAIL_USE_AUTH: "false"
+      GRAYLOG_TRANSPORT_EMAIL_USE_TLS: "false"
+      GRAYLOG_TRANSPORT_EMAIL_USE_SSL: "false"
+      GRAYLOG_TRANSPORT_EMAIL_FROM_EMAIL: graylog@booking.test
+      GRAYLOG_TRANSPORT_EMAIL_WEB_INTERFACE_URL: http://localhost:19000/
+    ports:
+      - 127.0.0.1:19000:9000
+      - 127.0.0.1:12202:12202
+    volumes:
+      - graylog-data:/usr/share/graylog/data
+    networks: [security, access]
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: *logs
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: "100"
+      MP_SMTP_BIND_ADDR: 0.0.0.0:1025
+    ports:
+      - 127.0.0.1:18025:8025
+    volumes:
+      - mail-data:/data
+    networks: [security, access]
+
+networks:
+  security:
+    internal: true
+  access:
+    driver: bridge
+
+volumes:
+  mongo-data:
+  mongo-config:
+  search-data:
+  graylog-data:
+  mail-data:

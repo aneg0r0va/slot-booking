@@ -1,3 +1,18 @@
 .env
 slot-booking.exe
 backups/
+/homework-10-results/
+/.frontend-backups/
+/.startup-backups/
+
+# Local runtime files
+__pycache__/
+*.py[cod]
+*.log
+*.sqlite3*
+.env.*
+!.env.example
+*.key
+*.pem
+*.token
+*.password
